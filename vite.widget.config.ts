@@ -14,7 +14,8 @@ export default defineConfig({
             // customer's CSP that admits our script has already admitted that origin.
             name: 'buggie-html2canvas',
             closeBundle() {
-                copyFileSync('node_modules/html2canvas/dist/html2canvas.min.js', 'public/widget/html2canvas-1.4.1.min.js');
+                // Keep the name in step with HTML2CANVAS_FILE in resources/widget/screenshot.ts.
+                copyFileSync('node_modules/html2canvas-pro/dist/html2canvas-pro.min.js', 'public/widget/html2canvas-pro-1.6.7.min.js');
             },
         },
     ],

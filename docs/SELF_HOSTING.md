@@ -179,9 +179,10 @@ Serve it from your own domain; the snippet in project settings already points at
 The bundle reads its own script URL to find the key, so nothing needs configuring.
 
 If the sites you are embedding in have a strict `Content-Security-Policy`, they need
-`connect-src` to allow your Buggie domain. Screenshot capture additionally loads
-html2canvas from cdnjs; if that is blocked, reports still arrive, just without an
-image.
+`connect-src` and `script-src` to allow your Buggie domain. Screenshot capture loads
+html2canvas from your Buggie domain when the reporter opens, falling back to
+jsDelivr; if both are blocked, reports still arrive, just without an image, and the
+browser console says why.
 
 ## Backups
 

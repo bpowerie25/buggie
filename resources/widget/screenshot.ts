@@ -4,16 +4,23 @@ import { maskForCapture } from './redact';
  * Screenshot capture and annotation.
  *
  * html2canvas is ~50KB gzipped, which is more than the whole rest of this widget, so
- * it is fetched from a CDN only when someone actually opens the reporter. The base
- * bundle every customer's visitors download stays tiny.
+ * it is fetched only when someone actually opens the reporter. The base bundle every
+ * customer's visitors download stays tiny.
+ *
+ * It is html2canvas-pro, a maintained fork with the same API, not html2canvas 1.4.1.
+ * The original throws on the first modern colour function it meets — oklab(),
+ * oklch(), lab() — and Tailwind 4 and current WordPress themes are full of them, so
+ * on those sites every capture failed with "unsupported color function".
  */
 
+const HTML2CANVAS_FILE = 'html2canvas-pro-1.6.7.min.js';
 const HTML2CANVAS_SRC =
-    'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+    'https://cdn.jsdelivr.net/npm/html2canvas-pro@1.6.7/dist/html2canvas-pro.min.js';
 // Pinned: the script runs inside our customers' pages, so a changed file on the CDN
-// must fail to load rather than run. Matches the hash cdnjs publishes for 1.4.1.
+// must fail to load rather than run. sha384 of dist/html2canvas-pro.min.js in the
+// 1.6.7 npm tarball, which jsDelivr serves unchanged.
 const HTML2CANVAS_INTEGRITY =
-    'sha512-BNaRQnYJYiPSqHHDb58B0yaPfCu+Wgds8Gp/gU33kqBtgNS4tSPHuGibyoeqMV/TJlSKda6FXzoEyYGjTe+vXA==';
+    'sha384-CqHBfwlOY3BunFNI9xxzy+h/+/df5g0tI05vSbd8kIwTTPk23b5jYDpyrlxfukc+';
 
 const MAX_WIDTH = 1600;
 
@@ -68,7 +75,7 @@ function load(endpoint: string): Promise<Html2Canvas | null> {
 
     if (!loading) {
         loading = (async () => {
-            let result = await injectScript(`${endpoint}/widget/html2canvas-1.4.1.min.js`);
+            let result = await injectScript(`${endpoint}/widget/${HTML2CANVAS_FILE}`);
             if (typeof result === 'string') {
                 const own = result;
                 result = await injectScript(HTML2CANVAS_SRC, HTML2CANVAS_INTEGRITY);

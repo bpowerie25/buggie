@@ -292,6 +292,11 @@ today you are running `main`, which is honest rather than ideal — see
 
 ### Fixed
 
+- **Screenshots on sites using modern CSS colours.** html2canvas 1.4.1 throws on the
+  first `oklab()`, `oklch()` or `lab()` it meets, so on Tailwind 4 and current
+  WordPress themes the reporter said "Screenshot unavailable" every time. The widget
+  now loads html2canvas-pro 1.6.7, a maintained fork with the same API, from your own
+  domain first and jsDelivr second (pinned by hash), instead of cdnjs.
 - **Deleting a workspace cancels its subscription.** It used to leave the Stripe
   subscription renewing. If Stripe cannot confirm the cancellation, nothing is deleted.
 - **Spaces around formatting survive saving.** Text straight after bold, a link, code

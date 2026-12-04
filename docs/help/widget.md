@@ -368,9 +368,10 @@ published to npm yet — it is built from `packages/widget` in this repository.
 ## Content-Security-Policy
 
 A host application with a strict CSP needs `connect-src` to allow your Buggie domain
-and `script-src` to allow the `/w/` URL. Screenshot capture additionally fetches
-html2canvas from `cdnjs.cloudflare.com`; if that is blocked, reports still arrive,
-without an image.
+and `script-src` to allow your Buggie domain (the whole origin, not only the `/w/`
+URL). Screenshot capture fetches html2canvas from your Buggie domain when the
+reporter opens, falling back to `cdn.jsdelivr.net`; if both are blocked, reports
+still arrive, without an image, and the browser console says why.
 
 ## Related pages
 
