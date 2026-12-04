@@ -66,6 +66,15 @@ for cmd in git composer npm sudo "$PHP"; do
 done
 id "$APP_USER" >/dev/null 2>&1 || die "User '$APP_USER' does not exist. Set BUGGIE_USER."
 
+# Anything in the checkout not owned by its user — usually from one `npm run build` or
+# `composer install` run as root — makes the build fail halfway, after maintenance
+# mode is on. Found here instead, before anything has changed.
+NOT_OWNED="$(find . -path ./node_modules -prune -o -path ./vendor -prune -o ! -user "$APP_USER" -print | head -5)"
+if [[ -n "$NOT_OWNED" ]]; then
+    echo "$NOT_OWNED"
+    die "Files above (and maybe more) are not owned by $APP_USER, so the build cannot replace them. Fix with:  chown -R $APP_USER: $APP_DIR"
+fi
+
 # A local edit to a tracked file would be thrown away by the reset below. That is
 # right for a server — it is a deployment, not somewhere to work — but say so first.
 if [[ -n "$(as_app git status --porcelain --untracked-files=no)" ]]; then
