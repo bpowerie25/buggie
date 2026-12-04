@@ -215,6 +215,38 @@ Or from source, `build` instead of `pull`. Migrations run on start. Each release
 notes, and the [changelog](../CHANGELOG.md), say if an upgrade needs anything more.
 Releases are listed at <https://github.com/bpowerie25/buggie/releases>.
 
+### Without Docker
+
+If you installed onto the host instead — PHP-FPM behind nginx, Caddy or Apache, the
+queue worker under supervisor, the scheduler from cron — update with:
+
+```sh
+cd /var/www/buggie            # wherever the checkout is
+sudo bash deploy/update-baremetal.sh
+```
+
+As root, it backs up the database with `pg_dump` (to `/root/backups`), puts the app
+into maintenance mode, resets the checkout to `origin/main`, runs `composer install`,
+`npm ci` and `npm run build`, migrates, rebuilds the caches, restarts the supervisor
+programs with `buggie` in their name and reloads PHP-FPM. Everything that touches the
+checkout runs as the user who owns it, so nothing ends up owned by root. If any step
+fails it stays in maintenance mode and prints how to go back.
+
+Defaults are worked out from the server; the settings at the top of the script
+override them. The one most often needed is a versioned PHP:
+
+```sh
+sudo BUGGIE_PHP=php8.4 bash deploy/update-baremetal.sh
+```
+
+Skipping `npm run build` is the usual way to break an update by hand: it produces the
+app's assets and the widget, including the copy of html2canvas the reporter loads for
+screenshots.
+
+If your checkout is a fork, `origin` is your fork, so bring this repository's `main`
+into it first (GitHub's **Sync fork**, or `gh repo sync your-org/buggie`), or set
+`BUGGIE_REMOTE` to a remote that points here.
+
 ### Open sign-up is closed by default
 
 Earlier versions let anybody register on a self-hosted install and create workspaces of

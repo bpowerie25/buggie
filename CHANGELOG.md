@@ -12,6 +12,11 @@ today you are running `main`, which is honest rather than ideal — see
 
 ### Added
 
+- **Updating without Docker.** `deploy/update-baremetal.sh` updates an install that runs
+  on the host (PHP-FPM, supervisor, cron): backup, maintenance mode, code, Composer,
+  assets, migrations, caches, worker restart and PHP-FPM reload, in that order, as the
+  checkout's owner. It stays in maintenance mode if a step fails. See "Without Docker"
+  under Upgrading in `docs/SELF_HOSTING.md`.
 - **Audit log** (Settings → Audit log, owners and admins). Every create, change and
   delete on projects, issues, comments, labels, statuses, webhooks, keys and the rest is
   recorded with who did it and what it was before and after, plus sign-ins, membership
