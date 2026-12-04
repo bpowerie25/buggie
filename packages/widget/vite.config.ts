@@ -9,7 +9,7 @@ export default defineConfig({
             formats: ['es', 'cjs'],
             fileName: (format) => (format === 'es' ? 'index.js' : 'index.cjs'),
         },
-        minify: 'esbuild',
+        minify: 'oxc',
         sourcemap: true,
     },
 });
