@@ -4,7 +4,10 @@ namespace App\Support\Reports;
 
 use App\Enums\ReportState;
 use App\Enums\WorkspaceRole;
+use App\Models\Project;
 use App\Models\Report;
+use App\Models\Workspace;
+use Illuminate\Database\Eloquent\Collection;
 use App\Models\User;
 use App\Notifications\ReportNeedsTriage;
 use App\Support\Tenancy\Tenancy;
@@ -37,22 +40,9 @@ final class TriageAlert
             return;
         }
 
-        $named = $project->triageRecipientIds();
-
-        // A list somebody saved with nobody ticked means nobody. Only a project whose
-        // list was never set falls back to the owners and admins.
-        if ($named === [] && $project->hasTriageRecipientList()) {
-            return;
-        }
-
-        $recipients = User::query()
-            ->whereHas('workspaces', fn ($w) => $w->whereKey($workspace->id)
-                ->whereIn('workspace_user.role', $named === []
-                    ? [WorkspaceRole::Owner->value, WorkspaceRole::Admin->value]
-                    : [WorkspaceRole::Owner->value, WorkspaceRole::Admin->value, WorkspaceRole::Member->value]))
-            ->when($named !== [], fn ($q) => $q->whereIn('users.id', $named))
-            ->get()
-            ->filter(fn (User $user) => $user->wantsEmail());
+        $recipients = self::recipients($project, $workspace)
+            // Somebody on the daily email hears about it in the morning instead.
+            ->filter(fn (User $user) => $user->wantsEmail() && ! $user->emailsDaily());
 
         $notification = new ReportNeedsTriage(
             (string) $report->title,
@@ -63,5 +53,29 @@ final class TriageAlert
         foreach ($recipients as $user) {
             $user->notify($notification);
         }
+    }
+
+    /**
+     * Who triages this project, whatever their email preference.
+     *
+     * @return Collection<int, User>
+     */
+    public static function recipients(Project $project, Workspace $workspace): Collection
+    {
+        $named = $project->triageRecipientIds();
+
+        // A list somebody saved with nobody ticked means nobody. Only a project whose
+        // list was never set falls back to the owners and admins.
+        if ($named === [] && $project->hasTriageRecipientList()) {
+            return new Collection;
+        }
+
+        return User::query()
+            ->whereHas('workspaces', fn ($w) => $w->whereKey($workspace->id)
+                ->whereIn('workspace_user.role', $named === []
+                    ? [WorkspaceRole::Owner->value, WorkspaceRole::Admin->value]
+                    : [WorkspaceRole::Owner->value, WorkspaceRole::Admin->value, WorkspaceRole::Member->value]))
+            ->when($named !== [], fn ($q) => $q->whereIn('users.id', $named))
+            ->get();
     }
 }

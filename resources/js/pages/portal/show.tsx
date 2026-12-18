@@ -24,6 +24,7 @@ interface PortalComment {
  */
 export default function PortalShow({
     issue,
+    screenshots,
     comments,
     token,
     email,
@@ -37,6 +38,7 @@ export default function PortalShow({
         state: 'open' | 'closed';
         created_at: string;
     };
+    screenshots: string[];
     comments: PortalComment[];
     token: string;
     email: string;
@@ -119,6 +121,16 @@ export default function PortalShow({
                                 <RichTextView value={issue.description} />
                             </div>
                         )}
+
+                        {screenshots.map((src) => (
+                            <a key={src} href={src} target="_blank" rel="noreferrer">
+                                <img
+                                    src={src}
+                                    alt="Your screenshot"
+                                    className="mt-3 w-full rounded-lg border border-border"
+                                />
+                            </a>
+                        ))}
                     </div>
 
                     <section className="mt-6">

@@ -78,7 +78,7 @@ class IssueDigest extends Notification
     }
 
     /** @return array<int, string> */
-    private function lines(object $notifiable): array
+    public function lines(object $notifiable): array
     {
         // A client reads the team as the workspace, as on every screen they see,
         // unless the workspace chooses to show its staff by name.

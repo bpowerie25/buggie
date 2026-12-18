@@ -216,4 +216,56 @@ class PortalTest extends TestCase
             ]],
         ];
     }
+
+    #[Test]
+    public function several_reports_from_one_person_go_out_as_one_email(): void
+    {
+        Notification::fake();
+        \Illuminate\Support\Facades\Queue::fake();
+        [$workspace, $staff] = $this->workspaceWithMember(slug: 'acme');
+
+        app(Tenancy::class)->run($workspace, function () use ($staff) {
+            $project = Project::factory()->create(['key' => 'WEB']);
+
+            foreach (range(1, 3) as $i) {
+                $report = Report::factory()->create(['project_id' => $project->id, 'reporter_email' => 'ana@shopper.test']);
+                app(TriageReport::class)->accept($report, $staff);
+            }
+        });
+
+        // Accepting mails nobody; the delayed job does, once, for all three.
+        Notification::assertNothingSent();
+
+        (new \App\Jobs\SendPortalAccess($workspace->id, 'ana@shopper.test'))
+            ->handle(app(Tenancy::class));
+
+        Notification::assertSentOnDemandTimes(PortalAccess::class, 1);
+
+        // A second run finds nothing new to say.
+        (new \App\Jobs\SendPortalAccess($workspace->id, 'ana@shopper.test'))
+            ->handle(app(Tenancy::class));
+        Notification::assertSentOnDemandTimes(PortalAccess::class, 1);
+    }
+
+    #[Test]
+    public function the_portal_shows_only_the_reporters_own_screenshot(): void
+    {
+        [$workspace, $staff] = $this->workspaceWithMember(slug: 'acme');
+        \Illuminate\Support\Facades\Storage::fake('local');
+        \Illuminate\Support\Facades\Storage::disk('local')->put('shots/a.jpg', 'x');
+
+        [$token, $other] = app(Tenancy::class)->run($workspace, function () {
+            $issue = Issue::factory()->create();
+            $mine = Report::factory()->create(['issue_id' => $issue->id, 'reporter_email' => 'ana@shopper.test', 'screenshot_path' => 'shots/a.jpg']);
+            $theirs = Report::factory()->create(['issue_id' => $issue->id, 'reporter_email' => 'bob@shopper.test', 'screenshot_path' => 'shots/a.jpg']);
+
+            return [PortalToken::issueFor($issue, 'ana@shopper.test'), $theirs];
+        });
+
+        $host = config('buggie.host');
+        $this->get("http://{$host}/portal/{$token->token}")
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->has('screenshots', 1));
+        $this->get("http://{$host}/portal/{$token->token}/screenshot/{$other->id}")->assertNotFound();
+    }
 }

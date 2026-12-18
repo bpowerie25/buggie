@@ -266,6 +266,62 @@ class ClientVisibilityTest extends TestCase
         $this->assertNotContains('assigned', $clientEvents);
     }
 
+    #[Test]
+    public function a_clients_daily_email_carries_no_internal_text(): void
+    {
+        \Illuminate\Support\Facades\Notification::fake();
+        [$workspace, $staff, $client, , $issue] = $this->scenario();
+        $client->forceFill(['notification_settings' => ['email_frequency' => 'daily']])->save();
+
+        app(Tenancy::class)->run($workspace, function () use ($issue, $staff, $client) {
+            $issue->watch($client, \App\Enums\WatchReason::Manual);
+
+            app(AddComment::class)->handle($issue, [
+                'body' => $this->doc('Dave broke the migration again'),
+                'is_internal' => true,
+            ], $staff);
+            app(AddComment::class)->handle($issue, [
+                'body' => $this->doc('We are looking into this now'),
+                'is_internal' => false,
+            ], $staff);
+        });
+
+        $this->artisan('notifications:daily', ['--now' => true])->assertSuccessful();
+
+        \Illuminate\Support\Facades\Notification::assertSentTo($client, \App\Notifications\DailyDigest::class,
+            function (\App\Notifications\DailyDigest $digest) use ($client) {
+                $body = (string) $digest->toMail($client)->render();
+
+                $this->assertStringNotContainsString('Dave broke the migration', $body);
+                $this->assertStringNotContainsString('Dave', json_encode($digest->sections, JSON_PARTIAL_OUTPUT_ON_ERROR));
+
+                return true;
+            });
+    }
+
+    #[Test]
+    public function an_issue_withdrawn_from_a_client_overnight_is_left_out_of_their_daily_email(): void
+    {
+        \Illuminate\Support\Facades\Notification::fake();
+        [$workspace, $staff, $client, , $issue] = $this->scenario();
+        $client->forceFill(['notification_settings' => ['email_frequency' => 'daily']])->save();
+
+        app(Tenancy::class)->run($workspace, function () use ($issue, $staff, $client) {
+            $issue->watch($client, \App\Enums\WatchReason::Manual);
+            app(AddComment::class)->handle($issue, [
+                'body' => $this->doc('A public update'),
+                'is_internal' => false,
+            ], $staff);
+
+            // Pulled back to the team after the notification was recorded.
+            $issue->forceFill(['visibility' => IssueVisibility::Internal->value])->save();
+        });
+
+        $this->artisan('notifications:daily', ['--now' => true])->assertSuccessful();
+
+        \Illuminate\Support\Facades\Notification::assertNotSentTo($client, \App\Notifications\DailyDigest::class);
+    }
+
     /** @return array<string, mixed> */
     private function doc(string $text): array
     {

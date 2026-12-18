@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\PendingNotification;
+use App\Models\User;
 use App\Models\Workspace;
 use App\Notifications\IssueDigest;
 use App\Support\Tenancy\Tenancy;
@@ -37,7 +38,14 @@ class FlushNotifications extends Command
             ->havingRaw('max(created_at) <= ?', [$cutoff])
             ->get();
 
-        foreach ($groups as $group) {
+        // People on the daily email are left alone here; notifications:daily sends
+        // theirs, with everything that has gathered, at eight in the morning.
+        $daily = User::whereIn('id', $groups->pluck('user_id')->unique())
+            ->get()
+            ->filter(fn (User $user) => $user->emailsDaily())
+            ->pluck('id');
+
+        foreach ($groups->reject(fn ($group) => $daily->contains($group->user_id)) as $group) {
             $workspace = Workspace::find($group->workspace_id);
 
             if ($workspace === null) {

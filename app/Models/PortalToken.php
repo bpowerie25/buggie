@@ -26,6 +26,7 @@ class PortalToken extends Model
         return [
             'expires_at' => 'datetime',
             'last_used_at' => 'datetime',
+            'notified_at' => 'datetime',
         ];
     }
 

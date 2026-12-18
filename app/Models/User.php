@@ -125,6 +125,21 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Whether email arrives as one message each morning rather than as things happen.
+     * Only meaningful while email is on at all.
+     */
+    public function emailsDaily(): bool
+    {
+        return $this->wantsEmail()
+            && ($this->notification_settings['email_frequency'] ?? 'instant') === self::FREQUENCY_DAILY;
+    }
+
+    /** The hour, in the person's own timezone, the daily email goes out. */
+    public const DAILY_DIGEST_HOUR = 8;
+
+    public const FREQUENCY_DAILY = 'daily';
+
+    /**
      * A personal access token, scoped to one workspace.
      *
      * Sanctum's own createToken has nowhere to put the workspace, and setting it

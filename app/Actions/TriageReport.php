@@ -10,10 +10,9 @@ use App\Models\Issue;
 use App\Models\Report;
 use App\Models\PortalToken;
 use App\Models\User;
-use App\Notifications\PortalAccess;
+use App\Jobs\SendPortalAccess;
 use App\Support\RichText\TiptapDocument;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -122,9 +121,12 @@ class TriageReport
             return;
         }
 
-        $token = PortalToken::issueFor($issue, $report->reporter_email);
+        PortalToken::issueFor($issue, $report->reporter_email);
 
-        Notification::route('mail', $report->reporter_email)->notify(new PortalAccess($token));
+        // Not mailed here: a reporter who sent several snags gets one message for the
+        // lot, after the quiet period, rather than one email each.
+        SendPortalAccess::dispatch($issue->workspace_id, $report->reporter_email)
+            ->delay(now()->addMinutes((int) config('buggie.portal_digest_minutes')));
     }
 
     /** Fold the reporter's words and the captured context into a tiptap document. */

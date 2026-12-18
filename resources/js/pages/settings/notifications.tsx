@@ -13,13 +13,21 @@ interface Reason {
 export default function NotificationPreferences({
     reasons,
     email = true,
+    frequency = 'instant',
+    timezone = 'UTC',
+    timezones = ['UTC'],
 }: {
     reasons: Reason[];
     /** Off after an unsubscribe: nothing is emailed, the in-app list still fills. */
     email?: boolean;
+    frequency?: 'instant' | 'daily';
+    timezone?: string;
+    timezones?: string[];
 }) {
     const { data, setData, patch, processing } = useForm({
         email,
+        frequency,
+        timezone,
         reasons: Object.fromEntries(reasons.map((r) => [r.value, r.enabled])) as Record<
             string,
             boolean
@@ -62,6 +70,64 @@ export default function NotificationPreferences({
                         </span>
                     </span>
                 </label>
+
+                {data.email && (
+                    <fieldset className="mb-4 rounded-xl border border-border bg-raised px-4 py-3">
+                        <legend className="px-1 text-xs font-medium text-ink-subtle">
+                            How often
+                        </legend>
+                        {(
+                            [
+                                ['instant', 'As it happens', 'One email per issue, a few minutes after things go quiet.'],
+                                ['daily', 'Once a day', 'A single email at 8am with everything that happened, grouped by issue.'],
+                            ] as const
+                        ).map(([value, label, hint]) => (
+                            <label key={value} className="flex cursor-pointer items-start gap-3 py-1.5">
+                                <input
+                                    type="radio"
+                                    name="frequency"
+                                    checked={data.frequency === value}
+                                    onChange={() => setData('frequency', value)}
+                                    className="mt-0.5"
+                                />
+                                <span className="min-w-0">
+                                    <span className="block text-sm text-ink">{label}</span>
+                                    <span className="text-xs text-ink-subtle">{hint}</span>
+                                </span>
+                            </label>
+                        ))}
+                        {data.frequency === 'daily' && (
+                            <label className="mt-2 block text-xs text-ink-subtle">
+                                Your timezone, so 8am is your 8am
+                                <select
+                                    value={data.timezone}
+                                    onChange={(e) => setData('timezone', e.target.value)}
+                                    className="mt-1 block w-full rounded-lg border border-border bg-canvas px-2 py-1.5 text-sm text-ink"
+                                >
+                                    {timezones.map((tz) => (
+                                        <option key={tz} value={tz}>
+                                            {tz.replaceAll('_', ' ')}
+                                        </option>
+                                    ))}
+                                </select>
+                                {data.timezone === 'UTC' && (
+                                    <button
+                                        type="button"
+                                        className="mt-1 text-accent"
+                                        onClick={() =>
+                                            setData(
+                                                'timezone',
+                                                Intl.DateTimeFormat().resolvedOptions().timeZone,
+                                            )
+                                        }
+                                    >
+                                        Use this device's timezone
+                                    </button>
+                                )}
+                            </label>
+                        )}
+                    </fieldset>
+                )}
 
                 <ul className="divide-y divide-border rounded-xl border border-border bg-raised">
                     {reasons.map((reason) => (

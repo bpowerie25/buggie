@@ -84,6 +84,10 @@ return [
 
     'digest_delay_minutes' => (int) env('DIGEST_DELAY_MINUTES', 5),
 
+    // How long after a report is accepted to wait before emailing its reporter the
+    // link, so several accepted in one sitting go out as a single message.
+    'portal_digest_minutes' => (int) env('PORTAL_DIGEST_MINUTES', 30),
+
     /*
     |--------------------------------------------------------------------------
     | Operators

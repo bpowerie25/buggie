@@ -82,6 +82,9 @@ Route::domain($host)->group(function () {
     // The reporter's own thread. The token is the entire credential, so this sits
     // outside every other guard on purpose.
     Route::get('portal/{token}', [PortalController::class, 'show'])->name('portal.show');
+    Route::get('portal/{token}/screenshot/{report}', [PortalController::class, 'screenshot'])
+        ->whereNumber('report')
+        ->name('portal.screenshot');
     Route::post('portal/{token}/comment', [PortalController::class, 'comment'])
         ->name('portal.comment');
 

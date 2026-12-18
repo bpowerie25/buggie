@@ -10,6 +10,8 @@ Artisan::command('inspire', function () {
 
 // Batched notifications go out once a group has been quiet for the digest delay.
 Schedule::command('notifications:flush')->everyMinute()->withoutOverlapping();
+// Hourly, because eight o'clock is a different hour in every timezone.
+Schedule::command('notifications:daily')->hourly()->withoutOverlapping();
 
 // Ages out screenshots, reporter identities and dismissed reports. Runs everywhere,
 // including self-hosted installs: keeping this data for ever is nobody's interest.

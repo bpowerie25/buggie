@@ -3,17 +3,22 @@
 namespace App\Http\Controllers;
 
 use App\Models\Comment;
+use App\Models\Issue;
 use App\Models\PortalToken;
+use App\Models\Report;
 use App\Support\Issues\AuthorLabel;
 use App\Support\Issues\ClientConversation;
 use App\Support\RichText\Mentions;
 use App\Support\RichText\TiptapDocument;
 use App\Support\Tenancy\Tenancy;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * The reporter's view of their own bug — one issue, public comments only, no account.
@@ -51,6 +56,11 @@ class PortalController extends Controller
                     'state' => $issue->status->category->isOpen() ? 'open' : 'closed',
                     'created_at' => $issue->created_at->toIso8601String(),
                 ],
+                // Only the screenshots this reporter took themselves. Files the team
+                // attached to the issue are none of their business.
+                'screenshots' => $this->screenshots($issue, $portal)
+                    ->map(fn (Report $report) => route('portal.screenshot', [$portal->token, $report->id]))
+                    ->values(),
                 'comments' => $issue->comments()
                     ->public()
                     ->with('author:id,name')
@@ -70,6 +80,35 @@ class PortalController extends Controller
                 'email' => $portal->email,
             ]);
         });
+    }
+
+    public function screenshot(string $token, int $report): StreamedResponse
+    {
+        $portal = $this->resolve($token);
+
+        abort_if($portal === null, 404);
+
+        return app(Tenancy::class)->run($portal->workspace, function () use ($portal, $report) {
+            $found = $this->screenshots($portal->issue, $portal)->firstWhere('id', $report);
+
+            abort_if($found === null, 404);
+
+            return Storage::disk('local')->response($found->screenshot_path, null, [
+                'X-Content-Type-Options' => 'nosniff',
+                'Content-Type' => 'image/jpeg',
+            ]);
+        });
+    }
+
+    /** @return Collection<int, Report> */
+    private function screenshots(Issue $issue, PortalToken $portal): Collection
+    {
+        return Report::where('issue_id', $issue->id)
+            ->where('reporter_email', $portal->email)
+            ->whereNotNull('screenshot_path')
+            ->oldest('id')
+            ->get()
+            ->filter(fn (Report $report) => Storage::disk('local')->exists($report->screenshot_path));
     }
 
     public function comment(Request $request, string $token): RedirectResponse
