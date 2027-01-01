@@ -28,8 +28,8 @@
         "prepack": "npm run build"
     },
     "devDependencies": {
-        "typescript": "^7.0.2",
-        "vite": "^8.4.0"
+        "typescript": "^7.1.2",
+        "vite": "^8.4.6"
     },
     "publishConfig": {
         "access": "public"
